@@ -207,6 +207,33 @@ than a scrape of a few sites, but the single largest host is `chinatimes.com` at
 rightsholder's expression, not total size, is what has drawn takedowns against
 comparable datasets; cap per host before publishing anything that carries text.
 
+## Against WaC-style construction
+
+The reference web corpus for Taiwan Mandarin,
+[TaiwanWaC](https://www.sketchengine.eu/taiwanwac-chinese-corpus/) (260 M
+words), was built with the Corpus Factory method (Kilgarriff et al., LREC
+2010): seed-word search queries, page download, language identification,
+near-duplicate removal, tagging. That method identifies *language*; it cannot
+identify *variety*, because no language identifier separates the four written
+standards that share traditional script. The Findings above quantify what such
+a pipeline retains even after a favorable URL gate: 1.72 % of sentences fail
+the character-inventory check, 1.80 % carry non-Taiwan lexicon, 20.20 % lack
+block-level Taiwan evidence, and 57.58 % are exact sentence-level repeats that
+document-level deduplication cannot see.
+
+The design differences follow from that measurement:
+
+- a versioned public crawl plus a deterministic gate is re-runnable end to
+  end; search-engine collection is not repeatable even in principle;
+- rejection is typed and attributable (`findings[]`), never silent;
+- counting semantics are explicit (`--once-per host`), because occurrence
+  frequency over web text measures template publication rather than
+  authorship — the rank-7 → rank-1 299 shift of 貸款 above is the size of
+  that error;
+- the whole build is measured, not estimated: 2.0 M documents to published
+  tables in under two hours on one laptop, per-stage wall time, CPU,
+  parallelism and peak RSS in [BENCHMARKS.md](BENCHMARKS.md).
+
 ## Layout
 
 ```text
