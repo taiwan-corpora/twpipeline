@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ["Den Patin"]
   spec.email = "hi@dpat.in"
 
-  spec.summary = "Corpus construction pipeline for Taiwan Mandarin"
+  spec.summary = "Corpus construction pipeline for Taiwanese Mandarin"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
     Nine JSONL stages from a raw web crawl to dispersion-corrected frequency and n-gram tables:
     source gating, Taiwan-standard punctuation normalization, sentence segmentation,

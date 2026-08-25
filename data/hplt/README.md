@@ -14,7 +14,7 @@ of the list is `downloadcenter.intel.com`, `powerapps.microsoft.com`,
 `developer.microsoft.com`, `dvdvideosoft.com`, `veed.io` — localized zh-TW
 product pages. They pass every origin test because localization vendors use
 correct Taiwanese IT vocabulary, but they are `production: translated`, not
-native Taiwan Mandarin. Admitting them would reintroduce exactly the
+native Taiwanese Mandarin. Admitting them would reintroduce exactly the
 translationese the provenance axes exist to exclude.
 
 The 300 hosts would have added 2 812 of 859 049 sampled documents — 0.3 % more

@@ -1,6 +1,6 @@
 # twpipeline
 
-Corpus construction for Taiwan Mandarin. Nine stages, one JSONL record contract,
+Corpus construction for Taiwanese Mandarin. Nine stages, one JSONL record contract,
 `stdin` → `stdout`. Every stage is independently runnable and independently
 verifiable. No record is ever discarded silently: rejection sets `ok: false` and
 appends a typed finding; `--drop` is what removes it.
@@ -8,7 +8,7 @@ appends a typed finding; `--drop` is what removes it.
 Linguistic decisions live in [twfilter](https://github.com/taiwan-corpora/twfilter); this repository is the
 execution layer — sources, parallelism, external sorting, measurement.
 
-For corpus linguists and dataset engineers who need Taiwan Mandarin
+For corpus linguists and dataset engineers who need Taiwanese Mandarin
 (`cmn-Hant-TW`) material with verifiable provenance. In: a web crawl or any
 JSONL of documents. Out: filtered sentence types, word segmentation, n-gram and
 frequency tables with per-host counting and a publication floor — the process
@@ -53,7 +53,7 @@ flowchart TD
   class S6,S7 may
 ```
 
-Green stages are mandatory for any Taiwan Mandarin corpus. Amber stages depend
+Green stages are mandatory for any Taiwanese Mandarin corpus. Amber stages depend
 on the source: block judgment assumes documents are topically coherent, type
 deduplication assumes the source is web-scale.
 
@@ -173,7 +173,7 @@ corpus, inside 263 210 *distinct* sentences, across 222 900 documents — but on
 **1 948 hosts**. Sentence dedup cannot see it (every string differs), per-document
 counting cannot see it (every document differs), and `--host-cap` cannot see it
 (the network spans 11 691 throwaway domains, none of them large). 貸款 comes out
-as the 7th most frequent word in Taiwan Mandarin, which is false.
+as the 7th most frequent word in Taiwanese Mandarin, which is false.
 
 The fix is to change what a count means. `--once-per host` counts each n-gram
 once per host instead of once per occurrence, so a frequency list measures *how
@@ -209,7 +209,7 @@ comparable datasets; cap per host before publishing anything that carries text.
 
 ## Against WaC-style construction
 
-The reference web corpus for Taiwan Mandarin,
+The reference web corpus for Taiwanese Mandarin,
 [TaiwanWaC](https://www.sketchengine.eu/taiwanwac-chinese-corpus/) (260 M
 words), was built with the Corpus Factory method (Kilgarriff et al., LREC
 2010): seed-word search queries, page download, language identification,
