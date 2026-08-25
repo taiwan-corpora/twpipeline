@@ -1,6 +1,6 @@
 # twpipeline
 
-Corpus construction for Taiwanese Mandarin. Nine stages, one JSONL record contract,
+Corpus construction for Taiwanese Mandarin\* (臺灣華語, `cmn-Hant-TW`). Nine stages, one JSONL record contract,
 `stdin` → `stdout`. Every stage is independently runnable and independently
 verifiable. No record is ever discarded silently: rejection sets `ok: false` and
 appends a typed finding; `--drop` is what removes it.
@@ -261,3 +261,16 @@ bundle exec rake
 
 RSpec suite plus RBS signature validation. Fixtures carry no corpus material;
 the suite needs no data and no credentials.
+
+\* *Taiwanese Mandarin* (臺灣華語; BCP 47 `cmn-Hant-TW`) denotes the variety of
+Mandarin in general use in Taiwan, as produced by its native and near-native
+speakers, together with the lexical, phonological and morphosyntactic properties
+that distinguish it from the codified standard of the ROC Ministry of Education
+(標準國語, Standard Guoyu) and from PRC Putonghua (普通話). The term follows Her
+(2009) and the naming of the Corpus of Contemporary Taiwanese Mandarin
+(臺灣華語文語料庫, National Academy for Educational Research); much of the phonetic
+literature calls the same variety *Taiwan Mandarin*. It is not 臺灣國語, the
+Hokkien-accented sociolect of that variety, nor Taiwanese Hokkien (臺語).
+Her, One-Soon 何萬順 (2009). 語言與族群認同：從台灣外省族群的母語與台灣華語談起
+[Language and group identity: On Taiwan Mainlanders' mother tongues and Taiwan
+Mandarin]. *Language and Linguistics* 10(2), 375–419.
