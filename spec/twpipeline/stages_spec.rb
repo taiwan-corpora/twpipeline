@@ -89,6 +89,14 @@ RSpec.describe TWPipeline::Stages do
       expect(rows.length).to(eq(1))
       expect(counts).to(include(duplicates: 2, types: 1))
     end
+
+    it "flags later copies as duplicates without --drop" do
+      repeated = Array.new(2) { |index| document("提供相關細節的諮詢服務", id: "d#{index}") }
+      rows, = capture(TWPipeline::Stages::Dedup.new, jsonl(*repeated))
+
+      expect(rows.map { |row| row.fetch(:ok) }).to(eq([true, false]))
+      expect(codes(rows.last)).to(eq(["duplicate"]))
+    end
   end
 
   describe "08_tokenize" do

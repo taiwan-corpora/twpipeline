@@ -50,7 +50,7 @@ module TWPipeline
       TWFilter::Checks::Lexicon.foreign_topics
       TWFilter::Checks::Lexicon.cantonese_chars
       TWFilter::Checks::Erhua.headed
-      TWFilter::Checks::Erhua.tailed
+      TWFilter::Checks::Erhua.offender("兒")
       TWFilter::Checks::Wenyan.markers
       TWFilter::Evidence.terms
       self

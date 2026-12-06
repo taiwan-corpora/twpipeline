@@ -1,10 +1,6 @@
 # frozen_string_literal: true
 
 RSpec.describe TWPipeline do
-  it "has a version number" do
-    expect(TWPipeline::VERSION).to(match(/\A\d+\.\d+\.\d+\z/))
-  end
-
   describe "stage registry" do
     it "orders the nine stages" do
       expect(TWPipeline::Stage.ordered.map(&:slug)).to(

@@ -8,7 +8,7 @@
 3.0 `cmn_Hant` bins 7–10. A host qualified on: ≥ 5 documents sampled, zero
 origin-filter rejections, and ≥ 1.0 Taiwan evidence per 100 han characters.
 
-The list is published as *candidates*, not as an allowlist, because its
+The list is published as _candidates_, not as an allowlist, because its
 precision is poor for the intended purpose. Ranked by evidence density, the top
 of the list is `downloadcenter.intel.com`, `powerapps.microsoft.com`,
 `developer.microsoft.com`, `dvdvideosoft.com`, `veed.io` — localized zh-TW

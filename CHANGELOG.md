@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 — 2026-12-07
+
+- Requires twfilter 0.2. twfilter 0.2.0 removed `TWFilter::Checks::Erhua.tailed`; 0.1.0 called it
+  at startup and stopped with `NoMethodError`.
+- The 0.1.0 entry and gem description claimed more than the code does: `07_dedup` counts
+  boilerplate types in its summary but flags no record; no stage computes
+  dispersion-corrected frequency (`TWPipeline::Frequency` is not called by any stage);
+  `03_segment` keeps only four document fields and `01_ingest` discards excluded and residue
+  documents, so `--drop` is not the only thing that removes data; `09_count` runs several
+  sorts at once, each bounded by `sort -S`, so its peak memory can exceed `--memory`. The
+  description now states what 0.1.1 does.
+
 ## 0.1.0 — 2026-08-03
 
 First release.

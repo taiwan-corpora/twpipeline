@@ -26,7 +26,7 @@ RSpec.describe TWPipeline::Resources do
     end
 
     it "never returns zero cores" do
-      expect(described_class.detect.cores).to(be >= 1)
+      expect(described_class.detect(cores: 0, memory: "1G").cores).to(eq(1))
     end
   end
 

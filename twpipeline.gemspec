@@ -5,16 +5,16 @@ require_relative "lib/twpipeline/version"
 Gem::Specification.new do |spec|
   spec.name = "twpipeline"
   spec.version = TWPipeline::VERSION
-  spec.authors = ["Den Patin"]
+  spec.authors = ["Den Patin 丁丹旭"]
   spec.email = "hi@dpat.in"
 
   spec.summary = "Corpus construction pipeline for Taiwanese Mandarin"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
-    Nine JSONL stages from a raw web crawl to dispersion-corrected frequency and n-gram tables:
-    source gating, Taiwan-standard punctuation normalization, sentence segmentation,
-    character-inventory and lexical-origin filtering, block-level evidence judgment, type
-    deduplication, Viterbi word segmentation and external-sort counting. Resource-bounded by
-    declared cores and memory.
+    Nine JSONL stages from an HPLT web crawl to n-gram count tables: source gating,
+    Taiwan-standard punctuation normalization, sentence segmentation, character-inventory and
+    lexical-origin filtering through twfilter, block-level evidence judgment, exact sentence
+    deduplication, Viterbi word segmentation and external-sort counting. Worker count and
+    buffer sizes follow the declared cores and memory.
   DESCRIPTION
 
   spec.homepage = "https://github.com/taiwan-corpora/twpipeline"
@@ -28,7 +28,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "fiddle", "~> 1.1"
-  spec.add_dependency "twfilter", ">= 0.1"
+  spec.add_dependency "twfilter", "~> 0.2"
 
   spec.add_development_dependency "rake", "~> 13.4"
   spec.add_development_dependency "rbs", "~> 4.1"
