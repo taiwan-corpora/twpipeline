@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+title: "twpipeline: Taiwanese Mandarin corpus pipeline"
+message: "If you use this software or the tables it builds, please cite it."
+type: software
+authors:
+  - family-names: Patin
+    given-names: Den
+    alias: 丁丹旭
+    email: hi@dpat.in
+    orcid: "https://orcid.org/0009-0009-6496-382X"
+    affiliation: Independent researcher
+    city: Taipei
+    country: TW
+repository-code: "https://github.com/taiwan-corpora/twpipeline"
+repository-artifact: "https://rubygems.org/gems/twpipeline"
+url: "https://huggingface.co/datasets/taiwan-corpora/twngrams"
+abstract: >-
+  Builds a corpus of Taiwanese Mandarin (cmn-Hant-TW) from the HPLT 3.0 web crawl in eleven JSONL
+  stages: gating by Taiwanese domain and platform with one unit per site or blog, web-register
+  rules, punctuation normalization, sentence segmentation, character and vocabulary checks through
+  twfilter, block-level Taiwan evidence restricted to terms that OpenCC s2twp does not introduce,
+  deduplication per unit, Viterbi word segmentation, screening of units for content farms, converted
+  text, gibberish and spam, grouping of units that share sentences into operators, and n-gram tables
+  that count each n-gram once per operator. The twngrams dataset is built with it.
+keywords:
+  - Taiwanese Mandarin
+  - corpus construction
+  - web corpora
+  - n-grams
+  - deduplication
+  - Chinese
+license: MIT
+version: 1.0.0
+date-released: "2026-12-14"

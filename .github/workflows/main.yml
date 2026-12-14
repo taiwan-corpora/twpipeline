@@ -4,29 +4,134 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+  schedule:
+    - cron: "39 4 * * 1"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  spec:
+  style:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ruby follows rubyfmt 0.14.1
+        env:
+          URL: https://github.com/fables-tales/rubyfmt/releases/download/v0.14.1/rubyfmt-v0.14.1-Linux-x86_64.tar.gz
+          SHA256: 9590cc3b8b2ed37a250a5f7c22a542ce014f13954f613c93a72230de8a74fbbd
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/rubyfmt.tar.gz" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/rubyfmt.tar.gz" | sha256sum --check --quiet
+          tar --extract --gzip --file "$RUNNER_TEMP/rubyfmt.tar.gz" --directory "$RUNNER_TEMP" --strip-components 3 tmp/releases/v0.14.1-Linux/rubyfmt
+          "$RUNNER_TEMP/rubyfmt" --check .
+      - name: Shell follows shfmt 3.15.0 and passes ShellCheck
+        env:
+          URL: https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64
+          SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/shfmt" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/shfmt" | sha256sum --check --quiet
+          chmod +x "$RUNNER_TEMP/shfmt"
+          "$RUNNER_TEMP/shfmt" --find . | xargs "$RUNNER_TEMP/shfmt" --diff --indent 2 --simplify --space-redirects
+          "$RUNNER_TEMP/shfmt" --find . | xargs shellcheck --exclude=SC2016
+      - name: Python follows Ruff 0.17.7
+        run: |
+          pipx run ruff==0.17.7 format --check .
+          pipx run ruff==0.17.7 check .
+      - name: Markdown, YAML, JSON and JavaScript follow Prettier 3.9.6
+        run: npx --yes prettier@3.9.6 --check .
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - name: Signatures are valid
+        run: bundle exec rbs -I sig validate
+      - name: Specs raise no Ruby warning
+        env:
+          RUBYOPT: -w -W:performance -W:strict_unused_block
+        run: |
+          bundle exec rspec 2>&1 | tee "$RUNNER_TEMP/rspec.log"
+          if grep --extended-regexp "^$GITHUB_WORKSPACE/(lib|spec|bin|tools)/.*: warning: " "$RUNNER_TEMP/rspec.log"; then
+            exit 1
+          fi
+
+  spec:
+    name: spec (Ruby ${{ matrix.ruby }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         ruby: ["3.4", "4.0"]
+        include:
+          - os: ubuntu-24.04-arm
+            ruby: "4.0"
+          - os: macos-latest
+            ruby: "4.0"
     steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - run: bundle exec rspec
 
-  types:
+  package:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEM: twpipeline
     steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "4.0"
-          bundler-cache: true
-      - run: bundle exec rbs -I sig validate
+          bundler-cache: false
+      - name: Version is the same everywhere
+        id: version
+        run: |
+          version=$(ruby -e 'print Gem::Specification.load(ARGV[0]).version' "$GEM.gemspec")
+          grep --quiet "^## $version — " CHANGELOG.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Gem builds strictly and byte for byte the same twice
+        run: |
+          gem build --strict "$GEM.gemspec" --output "$RUNNER_TEMP/first.gem"
+          gem build --strict "$GEM.gemspec" --output "$RUNNER_TEMP/second.gem"
+          cmp "$RUNNER_TEMP/first.gem" "$RUNNER_TEMP/second.gem"
+          sha256sum "$RUNNER_TEMP/first.gem"
+      - name: Built gem installs and works outside the tree
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gem install --no-document first.gem
+          ruby -r "${GEM//-/_}" -e 'abort unless TWPipeline::VERSION == ARGV[0] && TWPipeline::Stage.ordered.size == 11' "$VERSION"
+      - name: Installed executable runs
+        working-directory: ${{ runner.temp }}
+        run: twpipeline stages

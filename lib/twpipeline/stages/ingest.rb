@@ -5,57 +5,55 @@ module TWPipeline
     class Ingest < Stage
       register("01_ingest", 1)
 
-      def call(input, output)
-        kept = 0
-        residue = 0
-        gates = Hash.new(0)
-        sink = residue_path&.then { |path|
-          path.dirname.mkpath
-          path.open("w")
-        }
+      THRESHOLDS = {
+        excluded_machine_translation: 0.4,
+        withheld_machine_translation: 0.3,
+        withheld_promotion: 0.7
+      }.freeze
 
-        per_host = Hash.new(0)
+      def call(input, output)
+        counts = Hash.new(0)
 
         reader(input) do |io|
-          source.each_record(io) do |record|
-            gates[record[:gate]] += 1
-            next if capped?(per_host, record)
+          io.each_line do |line|
+            counts[:read] += 1
+            url = source.url_of(line)
+            unit = url && source.unit_of(url)
+            next if unit.nil?
 
-            if record[:keep]
-              kept += 1
-              output.puts(Jsonl.dump(record.except(:keep)))
-            elsif sink
-              residue += 1
-              sink.puts(Jsonl.dump(record.except(:keep)))
-            end
+            counts[:gated] += 1
+            record = source.build(line, unit)
+            verdict = register_verdict(record.fetch(:registers))
+            counts[verdict] += 1
+            next if verdict == :excluded
+
+            output.puts(Jsonl.dump(record.merge(withheld: verdict != :kept)))
+            counts[:written] += 1
           end
         end
 
-        sink&.close
-        {kept: kept, residue: residue, gates: gates}
+        counts.to_h
       end
 
       private
 
-      def host_cap = options[:host_cap]&.to_i
+      def register_verdict(registers)
+        machine_translation = registers.fetch("MT")
+        return :excluded if machine_translation >= threshold(:excluded_machine_translation)
+        return :withheld_machine_translation if machine_translation >= threshold(:withheld_machine_translation)
+        return :withheld_promotion if registers.fetch("IP") >= threshold(:withheld_promotion)
 
-      def capped?(per_host, record)
-        return false if host_cap.nil? || record[:host].nil?
-
-        per_host[record[:host]] += 1
-        per_host[record[:host]] > host_cap
+        :kept
       end
 
       def source
         @source ||= case options.fetch(:source, "hplt")
         in "hplt"
-          Sources::HPLT.new(allowlist: Sources::HPLT.allowlist(options[:allowlist]))
+          Sources::HPLT.new
         in unknown
           raise Error, "unknown source: #{unknown}"
         end
       end
-
-      def residue_path = options[:residue]&.then { |path| Pathname(path) }
 
       def reader(input, &block)
         path = options[:input]

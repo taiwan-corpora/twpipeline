@@ -1,46 +1,69 @@
 # frozen_string_literal: true
 
-require "digest"
-
 module TWPipeline
   module Stages
     class Dedup < Stage
       register("07_dedup", 7)
 
-      MASK = (1 << 62) - 1
+      LIVE = "0"
+      WITHHELD = "1"
+      REJECTED = "2"
 
       def call(input, output)
-        seen = Set.new
-        hosts = Hash.new { |memo, key| memo[key] = Set.new }
-        read = 0
-        written = 0
-        repeats = 0
+        counts = Hash.new(0)
+        feed = -> (sort) {
+          counts[:read] = Parallel.pipe(input, sort, workers: resources.cores) { |line| key(line) }[:read]
+        }
 
-        Jsonl.each(input) do |record|
-          read += 1
-          key = fingerprint(record.fetch(:text, ""))
-          hosts[key] << record[:host] if record[:host] && hosts[key].size < ubiquity
+        Sorting.sorted(feed, resources: resources) do |sorted|
+          group = nil
+          sorted.each_line do |line|
+            unit, text, rank, doc, id, kind = line.chomp.split("\t", 6)
+            next if group == [unit, text]
 
-          if seen.add?(key)
-            written += 1
-            output.puts(Jsonl.dump(record))
-          else
-            repeats += 1
-            output.puts(Jsonl.dump(reject(record, [duplicate]))) unless drop?
+            group = [unit, text]
+            counts[:sentences] += 1
+            counts[rank] += 1
+            output.puts(record(unit, text, rank, doc, id, kind))
           end
         end
 
-        boilerplate = hosts.count { |_, group| group.size >= ubiquity }
-        {read: read, written: written, duplicates: repeats, types: seen.size, boilerplate_types: boilerplate}
+        {
+          read: counts[:read],
+          sentences: counts[:sentences],
+          live: counts[LIVE],
+          withheld: counts[WITHHELD],
+          rejected: counts[REJECTED]
+        }
       end
 
       private
 
-      def ubiquity = options.fetch(:ubiquity, 5).to_i
+      def key(line)
+        stripped = line.strip
+        return nil if stripped.empty?
 
-      def duplicate = TWFilter::Finding.new(check: :dedup, code: :duplicate)
+        record = Jsonl.parse(stripped)
+        rank = if record[:ok] == false
+          REJECTED
+        else
+          record[:withheld] ? WITHHELD : LIVE
+        end
 
-      def fingerprint(text) = Digest::SHA256.digest(text).unpack1("Q>") & MASK
+        [
+          JSON.generate(record.fetch(:unit)),
+          JSON.generate(record.fetch(:text)),
+          rank,
+          record.fetch(:doc),
+          record.fetch(:id),
+          record.fetch(:kind)
+        ].join("\t")
+      end
+
+      def record(unit, text, rank, doc, id, kind)
+        "{\"id\":#{JSON.generate(id)},\"doc\":#{JSON.generate(doc)},\"unit\":#{unit},\"kind\":#{JSON.generate(kind)}," +
+          "\"text\":#{text},\"ok\":#{rank != REJECTED},\"withheld\":#{rank == WITHHELD},\"findings\":[]}"
+      end
     end
   end
 end

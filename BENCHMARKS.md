@@ -1,144 +1,140 @@
 # Benchmarks
 
-All figures were measured on a single machine: **MacBook Pro 16" (2026), Apple M5 Max,
-18 cores (6 Super + 12 Performance per `hw.perflevel`), 128 GB unified memory, 2 TB NVMe**.
-No cluster, no accelerator, no external service.
+The build of twngrams 1.0.0 by twpipeline 1.0.0 with twfilter 1.0.0: HPLT 3.0 `cmn_Hant`, the nine
+shards of quality bins 5–10 (245.6 GB compressed), on one machine: **MacBook Pro, Apple M5 Max (18-core
+CPU: 6 Super + 12 Performance), 128 GB unified memory**. No cluster, no accelerator, no external
+service.
 
-Wall time, CPU seconds and peak resident size are recorded by every stage into
-`work/benchmarks.jsonl` via `getrusage(2)`; `cores` is CPU seconds divided by wall
-seconds, i.e. the mean parallelism actually achieved. Volumes are record counts, never
-the records themselves: this file carries no corpus material and no source text, so it
-is publishable regardless of the license of the material measured.
+**Totals:** 12.2 hours summed over all stages, 43.6 CPU-hours. Run three shards at a time for the
+per-shard stages 01–07 (`JOBS=3 TWP_CORES=6 TWP_MEMORY=20G`), the build took 7.0 hours end to end. Peak
+resident size 54.8 GiB, in the corpus-wide sort of `07_dedup` with `CORPUS_MEMORY=70G`.
+
+Every stage records its wall time, CPU seconds and peak resident size in `benchmarks.jsonl`
+through `getrusage(2)`; `cores` is CPU seconds divided by wall seconds, the mean parallelism
+achieved. `run` names the shard, or `corpus` for the corpus-wide stages; rows appear in the order the
+stages finished. `01_ingest` records no output path; its rows are named by the shard whose
+`02_normalize` read their output. `in` and `out` are record counts. The file holds no corpus text. It
+is rendered by `tools/render_benchmarks.rb` from the build's `benchmarks.jsonl`.
 
 ## 01_ingest
 
-| label     | wall s | cpu s | cores | peak RSS | in  | out       |
-| --------- | ------ | ----- | ----- | -------- | --- | --------- |
-| 01_ingest | 5.0    | 6     | 1.2   | 0.2 GB   | —   | 27 020    |
-| 01_ingest | 66.3   | 74    | 1.1   | 0.4 GB   | —   | 403 859   |
-| 01_ingest | 292.2  | 350   | 1.2   | 0.4 GB   | —   | 1 568 104 |
-
-## regression
-
-| label                       | wall s | cpu s | cores | peak RSS | in      | out     |
-| --------------------------- | ------ | ----- | ----- | -------- | ------- | ------- |
-| regression:common_voice     | 4.7    | 56    | 11.8  | 0.4 GB   | 16 766  | 16 766  |
-| regression:ly_gov           | 33.1   | 395   | 11.9  | 0.5 GB   | 120 569 | 120 569 |
-| regression:moe_concised     | 10.7   | 128   | 11.9  | 0.5 GB   | 38 826  | 38 826  |
-| regression:moj_law          | 28.2   | 337   | 12.0  | 0.5 GB   | 102 090 | 102 090 |
-| regression:naer_tbcl        | 0.8    | 9     | 11.7  | 0.5 GB   | 2 380   | 2 380   |
-| regression:ntpc_press       | 9.5    | 113   | 11.9  | 0.5 GB   | 33 870  | 33 870  |
-| regression:opensubtitles    | 82.3   | 983   | 11.9  | 0.5 GB   | 300 000 | 300 000 |
-| regression:ptt_gossip       | 13.8   | 164   | 11.9  | 0.5 GB   | 49 775  | 49 775  |
-| regression:ted_talks        | 19.3   | 230   | 12.0  | 0.5 GB   | 69 000  | 69 000  |
-| regression:tte_news         | 11.7   | 140   | 11.9  | 0.5 GB   | 41 000  | 41 000  |
-| regression:vocus_prose      | 4.6    | 55    | 11.8  | 0.5 GB   | 16 124  | 16 124  |
-| regression:wikipedia_tw     | 7.0    | 84    | 11.9  | 0.5 GB   | 24 527  | 24 527  |
-| regression:wikisource_tw    | 0.9    | 10    | 11.6  | 0.5 GB   | 2 624   | 2 624   |
-| regression:wikivoyage       | 4.1    | 48    | 11.8  | 0.5 GB   | 14 084  | 14 084  |
-| regression:youtube_comments | 43.6   | 520   | 11.9  | 0.5 GB   | 156 105 | 156 105 |
-| regression:common_voice     | 3.7    | 58    | 15.8  | 0.4 GB   | 16 766  | 16 766  |
-| regression:ly_gov           | 26.4   | 419   | 15.9  | 0.5 GB   | 120 569 | 120 569 |
-| regression:moe_concised     | 8.7    | 138   | 15.8  | 0.5 GB   | 38 826  | 38 826  |
-| regression:moj_law          | 36.3   | 334   | 9.2   | 0.5 GB   | 102 090 | 102 090 |
-| regression:naer_tbcl        | 1.1    | 10    | 8.7   | 0.5 GB   | 2 380   | 2 380   |
-| regression:ntpc_press       | 13.2   | 114   | 8.6   | 0.5 GB   | 33 870  | 33 870  |
-| regression:opensubtitles    | 104.8  | 1093  | 10.4  | 0.5 GB   | 300 000 | 300 000 |
-| regression:ptt_gossip       | 21.9   | 192   | 8.7   | 0.5 GB   | 49 775  | 49 775  |
-| regression:ted_talks        | 30.7   | 269   | 8.8   | 0.5 GB   | 69 000  | 69 000  |
-| regression:tte_news         | 18.5   | 162   | 8.8   | 0.5 GB   | 41 000  | 41 000  |
-| regression:vocus_prose      | 7.4    | 65    | 8.8   | 0.5 GB   | 16 124  | 16 124  |
-| regression:wikipedia_tw     | 11.3   | 99    | 8.7   | 0.5 GB   | 24 527  | 24 527  |
-| regression:wikisource_tw    | 1.3    | 12    | 9.0   | 0.5 GB   | 2 624   | 2 624   |
-| regression:wikivoyage       | 6.5    | 57    | 8.8   | 0.5 GB   | 14 084  | 14 084  |
-| regression:youtube_comments | 69.3   | 607   | 8.8   | 0.5 GB   | 156 105 | 156 105 |
+| run  | wall s | cpu s | cores | peak RSS | in         | out       |
+| ---- | ------ | ----- | ----- | -------- | ---------- | --------- |
+| 5_2  | 543.5  | 746   | 1.4   | 1.6 GiB  | 26 141 326 | 5 097 499 |
+| 5_1  | 576.6  | 793   | 1.4   | 1.7 GiB  | 27 243 705 | 5 516 169 |
+| 6_1  | 594.2  | 818   | 1.4   | 1.5 GiB  | 29 040 156 | 5 247 219 |
+| 5_3  | 446.3  | 615   | 1.4   | 1.5 GiB  | 19 534 551 | 3 870 598 |
+| 7_1  | 136.0  | 182   | 1.3   | 1.0 GiB  | 3 544 988  | 972 417   |
+| 6_2  | 147.3  | 209   | 1.4   | 0.8 GiB  | 7 365 590  | 1 388 400 |
+| 8_1  | 47.2   | 58    | 1.2   | 0.6 GiB  | 529 663    | 257 518   |
+| 9_1  | 1.8    | 3     | 1.5   | 0.3 GiB  | 39 811     | 1 416     |
+| 10_1 | 0.4    | 1     | 1.2   | 0.2 GiB  | 2 292      | 5         |
 
 ## 02_normalize
 
-| label        | wall s | cpu s | cores | peak RSS | in        | out       |
-| ------------ | ------ | ----- | ----- | -------- | --------- | --------- |
-| 02_normalize | 85.8   | 565   | 6.6   | 10.9 GB  | 279 198   | 279 198   |
-| 02_normalize | 108.4  | 610   | 5.6   | 5.8 GB   | 279 198   | 279 198   |
-| 02_normalize | 59.7   | 567   | 9.5   | 5.8 GB   | 279 198   | 279 198   |
-| 02_normalize | 2754.2 | 3165  | 1.2   | 4.3 GB   | 2 001 161 | 2 001 161 |
-| 02_normalize | 0.6    | 3     | 5.1   | 0.2 GB   | 2 000     | 2 000     |
-| 02_normalize | 364.0  | 2855  | 7.8   | 11.6 GB  | 2 001 161 | 2 001 161 |
+| run  | wall s | cpu s | cores | peak RSS | in        | out       |
+| ---- | ------ | ----- | ----- | -------- | --------- | --------- |
+| 6_1  | 1039.2 | 4809  | 4.6   | 9.5 GiB  | 5 247 219 | 5 247 219 |
+| 5_1  | 1259.7 | 4973  | 4.0   | 9.8 GiB  | 5 516 169 | 5 516 169 |
+| 5_2  | 1335.4 | 4877  | 3.6   | 10.1 GiB | 5 097 499 | 5 097 499 |
+| 5_3  | 844.5  | 3344  | 4.0   | 8.3 GiB  | 3 870 598 | 3 870 598 |
+| 6_2  | 297.4  | 1245  | 4.2   | 7.1 GiB  | 1 388 400 | 1 388 400 |
+| 7_1  | 337.6  | 1444  | 4.3   | 6.8 GiB  | 972 417   | 972 417   |
+| 8_1  | 118.7  | 587   | 4.9   | 4.4 GiB  | 257 518   | 257 518   |
+| 9_1  | 1.5    | 3     | 2.2   | 0.2 GiB  | 1 416     | 1 416     |
+| 10_1 | 0.0    | 0     | 3.0   | 0.1 GiB  | 5         | 5         |
 
 ## 03_segment
 
-| label      | wall s | cpu s | cores | peak RSS | in        | out        |
-| ---------- | ------ | ----- | ----- | -------- | --------- | ---------- |
-| 03_segment | 43.7   | 375   | 8.6   | 6.9 GB   | 279 198   | 6 676 149  |
-| 03_segment | 2784.0 | 1842  | 0.7   | 3.8 GB   | 2 001 161 | 37 720 129 |
-| 03_segment | 0.4    | 2     | 4.8   | 0.1 GB   | 2 000     | 33 836     |
-| 03_segment | 274.9  | 1965  | 7.2   | 8.3 GB   | 2 001 161 | 37 772 352 |
+| run  | wall s | cpu s | cores | peak RSS | in        | out         |
+| ---- | ------ | ----- | ----- | -------- | --------- | ----------- |
+| 6_1  | 1015.0 | 4464  | 4.4   | 10.5 GiB | 5 247 219 | 90 438 517  |
+| 5_1  | 1224.9 | 4571  | 3.7   | 13.5 GiB | 5 516 169 | 109 876 813 |
+| 5_2  | 1284.1 | 4469  | 3.5   | 14.3 GiB | 5 097 499 | 108 486 135 |
+| 6_2  | 289.3  | 1140  | 3.9   | 8.7 GiB  | 1 388 400 | 26 976 620  |
+| 7_1  | 293.8  | 1232  | 4.2   | 5.7 GiB  | 972 417   | 16 640 962  |
+| 5_3  | 842.2  | 3087  | 3.7   | 10.0 GiB | 3 870 598 | 71 049 267  |
+| 8_1  | 101.0  | 478   | 4.7   | 4.2 GiB  | 257 518   | 5 313 619   |
+| 9_1  | 1.3    | 3     | 2.2   | 0.2 GiB  | 1 416     | 29 917      |
+| 10_1 | 0.0    | 0     | 3.4   | 0.1 GiB  | 5         | 66          |
 
 ## 04_script
 
-| label     | wall s | cpu s | cores | peak RSS | in         | out        |
-| --------- | ------ | ----- | ----- | -------- | ---------- | ---------- |
-| 04_script | 32.5   | 267   | 8.2   | 7.3 GB   | 6 676 149  | 6 635 795  |
-| 04_script | 2804.7 | 1234  | 0.4   | 4.5 GB   | 37 720 129 | 37 071 890 |
-| 04_script | 0.2    | 1     | 5.5   | 0.1 GB   | 33 836     | 33 142     |
-| 04_script | 224.5  | 1620  | 7.2   | 4.7 GB   | 37 772 352 | 37 122 017 |
+| run  | wall s | cpu s | cores | peak RSS | in          | out         |
+| ---- | ------ | ----- | ----- | -------- | ----------- | ----------- |
+| 6_1  | 922.0  | 4199  | 4.6   | 4.3 GiB  | 90 438 517  | 90 438 517  |
+| 5_1  | 1099.8 | 4980  | 4.5   | 4.3 GiB  | 109 876 813 | 109 876 813 |
+| 5_2  | 1088.1 | 4917  | 4.5   | 4.5 GiB  | 108 486 135 | 108 486 135 |
+| 7_1  | 168.7  | 788   | 4.7   | 3.6 GiB  | 16 640 962  | 16 640 962  |
+| 6_2  | 262.6  | 1202  | 4.6   | 3.6 GiB  | 26 976 620  | 26 976 620  |
+| 5_3  | 678.2  | 3090  | 4.6   | 4.2 GiB  | 71 049 267  | 71 049 267  |
+| 9_1  | 0.3    | 1     | 4.1   | 0.1 GiB  | 29 917      | 29 917      |
+| 8_1  | 51.8   | 240   | 4.6   | 3.5 GiB  | 5 313 619   | 5 313 619   |
+| 10_1 | 0.0    | 0     | 3.0   | 0.1 GiB  | 66          | 66          |
 
 ## 05_lexicon
 
-| label      | wall s | cpu s | cores | peak RSS | in         | out        |
-| ---------- | ------ | ----- | ----- | -------- | ---------- | ---------- |
-| 05_lexicon | 55.0   | 598   | 10.9  | 7.3 GB   | 6 635 795  | 6 444 696  |
-| 05_lexicon | 2807.3 | 2917  | 1.0   | 4.4 GB   | 37 071 890 | 36 053 458 |
-| 05_lexicon | 0.3    | 2     | 6.3   | 0.1 GB   | 33 142     | 32 347     |
-| 05_lexicon | 311.9  | 2727  | 8.7   | 4.8 GB   | 37 122 017 | 36 455 533 |
+| run  | wall s | cpu s | cores | peak RSS | in          | out         |
+| ---- | ------ | ----- | ----- | -------- | ----------- | ----------- |
+| 6_1  | 1523.4 | 7589  | 5.0   | 4.3 GiB  | 90 438 517  | 90 438 517  |
+| 5_1  | 1767.5 | 8667  | 4.9   | 4.4 GiB  | 109 876 813 | 109 876 813 |
+| 5_2  | 1714.8 | 8426  | 4.9   | 4.4 GiB  | 108 486 135 | 108 486 135 |
+| 7_1  | 278.3  | 1416  | 5.1   | 3.5 GiB  | 16 640 962  | 16 640 962  |
+| 6_2  | 420.8  | 2080  | 4.9   | 3.9 GiB  | 26 976 620  | 26 976 620  |
+| 9_1  | 0.4    | 2     | 4.4   | 0.2 GiB  | 29 917      | 29 917      |
+| 10_1 | 0.0    | 0     | 3.6   | 0.1 GiB  | 66          | 66          |
+| 8_1  | 80.7   | 413   | 5.1   | 3.5 GiB  | 5 313 619   | 5 313 619   |
+| 5_3  | 958.0  | 4897  | 5.1   | 3.7 GiB  | 71 049 267  | 71 049 267  |
 
 ## 06_evidence
 
-| label       | wall s | cpu s | cores | peak RSS | in  | out        |
-| ----------- | ------ | ----- | ----- | -------- | --- | ---------- |
-| 06_evidence | 81.2   | 81    | 1.0   | 7.3 GB   | —   | 6 085 993  |
-| 06_evidence | 2807.3 | 497   | 0.2   | 0.1 GB   | —   | 31 464 306 |
-| 06_evidence | 0.2    | 1     | 2.5   | 0.2 GB   | —   | 23 015     |
-| 06_evidence | 318.7  | 922   | 2.9   | 4.8 GB   | —   | 29 089 952 |
+| run  | wall s | cpu s | cores | peak RSS | in  | out        |
+| ---- | ------ | ----- | ----- | -------- | --- | ---------- |
+| 6_1  | 719.0  | 2277  | 3.2   | 14.1 GiB | —   | 30 735 743 |
+| 5_1  | 870.9  | 2503  | 2.9   | 16.5 GiB | —   | 31 410 687 |
+| 5_2  | 856.6  | 2428  | 2.8   | 16.2 GiB | —   | 28 989 792 |
+| 7_1  | 127.9  | 425   | 3.3   | 9.3 GiB  | —   | 8 866 034  |
+| 6_2  | 181.7  | 565   | 3.1   | 10.6 GiB | —   | 7 898 963  |
+| 9_1  | 0.2    | 1     | 3.1   | 0.2 GiB  | —   | 7 726      |
+| 10_1 | 0.0    | 0     | 1.5   | 0.0 GiB  | —   | 13         |
+| 8_1  | 40.7   | 143   | 3.5   | 5.6 GiB  | —   | 4 492 109  |
+| 5_3  | 415.5  | 1321  | 3.2   | 10.5 GiB | —   | 22 121 719 |
 
 ## 07_dedup
 
-| label    | wall s | cpu s | cores | peak RSS | in         | out        |
-| -------- | ------ | ----- | ----- | -------- | ---------- | ---------- |
-| 07_dedup | 17.7   | 18    | 1.0   | 7.3 GB   | 6 085 993  | 1 762 530  |
-| 07_dedup | 2809.6 | 170   | 0.1   | 3.6 GB   | 31 464 306 | 14 213 775 |
-| 07_dedup | 0.1    | 0     | 1.0   | 0.1 GB   | 23 015     | 16 782     |
-| 07_dedup | 141.4  | 141   | 1.0   | 3.2 GB   | 29 089 952 | 12 339 761 |
-
-## hplt
-
-| label          | wall s | cpu s | cores | peak RSS | in        | out |
-| -------------- | ------ | ----- | ----- | -------- | --------- | --- |
-| hplt:allowlist | 447.3  | 2215  | 5.0   | 4.2 GB   | 1 927 814 | —   |
-| hplt:allowlist | 596.3  | 2091  | 3.5   | 4.4 GB   | 1 927 814 | —   |
+| run    | wall s | cpu s | cores | peak RSS | in          | out         |
+| ------ | ------ | ----- | ----- | -------- | ----------- | ----------- |
+| 6_1    | 578.4  | 1148  | 2.0   | 18.4 GiB | 90 438 517  | 78 587 297  |
+| 5_1    | 656.5  | 1345  | 2.0   | 17.7 GiB | 109 876 813 | 96 587 546  |
+| 5_2    | 641.7  | 1325  | 2.1   | 17.7 GiB | 108 486 135 | 96 609 752  |
+| 7_1    | 93.7   | 192   | 2.0   | 7.3 GiB  | 16 640 962  | 13 652 025  |
+| 6_2    | 158.3  | 318   | 2.0   | 10.0 GiB | 26 976 620  | 25 183 803  |
+| 9_1    | 0.2    | 0     | 1.8   | 0.1 GiB  | 29 917      | 26 599      |
+| 10_1   | 0.0    | 0     | 1.2   | 0.0 GiB  | 66          | 65          |
+| 8_1    | 28.6   | 59    | 2.0   | 3.7 GiB  | 5 313 619   | 3 706 847   |
+| 5_3    | 358.6  | 738   | 2.1   | 17.5 GiB | 71 049 267  | 64 928 556  |
+| corpus | 1829.6 | 3674  | 2.0   | 54.8 GiB | 379 282 490 | 349 357 092 |
 
 ## 08_tokenize
 
-| label       | wall s | cpu s | cores | peak RSS | in         | out        |
-| ----------- | ------ | ----- | ----- | -------- | ---------- | ---------- |
-| 08_tokenize | 5374.6 | 1116  | 0.2   | 4.5 GB   | 14 213 775 | 14 213 775 |
-| 08_tokenize | 164.7  | 1090  | 6.6   | 5.4 GB   | 14 213 775 | 14 213 775 |
-| 08_tokenize | 4.7    | 3     | 0.6   | 0.1 GB   | 16 782     | 16 782     |
-| 08_tokenize | 4625.1 | 1020  | 0.2   | 4.5 GB   | 12 339 761 | 12 339 761 |
+| run    | wall s | cpu s | cores | peak RSS | in          | out         |
+| ------ | ------ | ----- | ----- | -------- | ----------- | ----------- |
+| corpus | 2445.9 | 10473 | 4.3   | 6.0 GiB  | 349 357 092 | 349 357 092 |
 
-## 09_count
+## 09_screen
 
-| label    | wall s | cpu s | cores | peak RSS | in         | out |
-| -------- | ------ | ----- | ----- | -------- | ---------- | --- |
-| 09_count | 5556.0 | 10132 | 1.8   | 19.0 GB  | 14 213 775 | —   |
-| 09_count | 5521.3 | 10396 | 1.9   | 20.0 GB  | 14 213 775 | —   |
-| 09_count | 13.8   | 23    | 1.7   | 0.5 GB   | 200 000    | —   |
-| 09_count | 15.4   | 28    | 1.8   | 0.6 GB   | 200 000    | —   |
-| 09_count | 5706.7 | 10823 | 1.9   | 17.6 GB  | 14 213 775 | —   |
-| 09_count | 4.9    | 5     | 1.1   | 0.1 GB   | 16 782     | —   |
-| 09_count | 5012.7 | 9296  | 1.8   | 44.6 GB  | 12 339 761 | —   |
+| run    | wall s | cpu s | cores | peak RSS | in  | out        |
+| ------ | ------ | ----- | ----- | -------- | --- | ---------- |
+| corpus | 5321.0 | 18044 | 3.4   | 37.6 GiB | —   | 74 247 278 |
 
-## audit
+## 10_operators
 
-| label        | wall s | cpu s | cores | peak RSS | in  | out |
-| ------------ | ------ | ----- | ----- | -------- | --- | --- |
-| audit:realia | 20.8   | 36    | 1.7   | 3.3 GB   | —   | —   |
+| run    | wall s | cpu s | cores | peak RSS | in         | out        |
+| ------ | ------ | ----- | ----- | -------- | ---------- | ---------- |
+| corpus | 631.8  | 1776  | 2.8   | 22.2 GiB | 74 247 278 | 74 247 278 |
+
+## 11_count
+
+| run    | wall s | cpu s | cores | peak RSS | in         | out |
+| ------ | ------ | ----- | ----- | -------- | ---------- | --- |
+| corpus | 4040.3 | 11013 | 2.7   | 33.5 GiB | 74 247 278 | —   |

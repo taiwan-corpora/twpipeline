@@ -1,0 +1,45 @@
+{
+  "title": "twpipeline: Taiwanese Mandarin corpus pipeline",
+  "description": "<p>Builds a corpus of Taiwanese Mandarin (cmn-Hant-TW) from the HPLT 3.0 web crawl in eleven JSONL stages: gating by Taiwanese domain and platform with one unit per site or blog, web-register rules, punctuation normalization, sentence segmentation, character and vocabulary checks through twfilter, block-level Taiwan evidence restricted to terms that OpenCC s2twp does not introduce, deduplication per unit, Viterbi word segmentation, screening of units for content farms, converted text, gibberish and spam, grouping of units that share sentences into operators, and n-gram tables that count each n-gram once per operator.</p><p>Every threshold is a named, measured constant. Outputs are byte-identical at any core count, and the provenance record gives the SHA-256 of the code, the bundled lists and the vocabulary. The twngrams dataset is built with it.</p><p>MIT. The lists in data/ were compiled for twpipeline; the segmentation vocabulary is built locally from the Ministry of Education dictionaries (CC BY-ND 3.0 TW) and is not distributed.</p>",
+  "upload_type": "software",
+  "license": "MIT",
+  "access_right": "open",
+  "version": "1.0.0",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "Patin, Den",
+      "affiliation": "Independent researcher, Taipei, Taiwan",
+      "orcid": "0009-0009-6496-382X"
+    }
+  ],
+  "keywords": [
+    "Taiwanese Mandarin",
+    "corpus construction",
+    "web corpora",
+    "n-grams",
+    "deduplication",
+    "Chinese",
+    "computational linguistics"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://huggingface.co/datasets/taiwan-corpora/twngrams",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://github.com/taiwan-corpora/twfilter",
+      "relation": "requires",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://rubygems.org/gems/twpipeline",
+      "relation": "isIdenticalTo",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ]
+}

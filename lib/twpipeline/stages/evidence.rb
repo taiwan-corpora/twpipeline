@@ -5,68 +5,72 @@ module TWPipeline
     class Evidence < Stage
       register("06_evidence", 6)
 
-      BATCH = 20_000
+      REJECTED = "\"ok\":false"
+      GROUP = "doc"
+      THRESHOLDS = {block_tolerance: 0.01}.freeze
 
       def call(input, output)
-        blocks = 0
-        kept = 0
-        dropped = 0
-        batch = []
+        counts = Hash.new(0)
 
-        flush = lambda do
-          Parallel.map(batch, workers: resources.cores) { |records| judge(records) }.each do |verdict|
-            blocks += 1
-            verdict.each do |record|
-              record[:ok] == false ? dropped += 1 : kept += 1
-              output.puts(Jsonl.dump(record)) unless drop? && record[:ok] == false
+        Parallel.batches(each_block(input), size: GROUP_BYTES) do |blocks|
+          Parallel.map(blocks, workers: resources.cores, weight: GROUP_BYTES) { |lines| judge(lines) }.each do |rows|
+            counts[:blocks] += 1
+            rows.each do |row|
+              counts[row.include?(REJECTED) ? :rejected : :kept] += 1
+              output.puts(row)
             end
           end
-
-          batch = []
         end
 
-        each_block(input) do |records|
-          batch << records
-          flush.call if batch.length >= BATCH
-        end
-
-        flush.call if batch.any?
-
-        {blocks: blocks, kept: kept, dropped: dropped}
+        counts.to_h
       end
 
       private
 
-      def key(record) = options.fetch(:group, "doc").then { |field| record[field.to_sym] }
+      def group_field = /"#{options.fetch(:group, GROUP)}":("(?:[^"\\]|\\.)*")/
 
       def size = options.fetch(:block, TWFilter::Block::SIZE).to_i
 
+      def tolerance = options.fetch(:block_tolerance) { threshold(:block_tolerance) }.to_f
+
       def each_block(input)
+        return to_enum(:each_block, input) unless block_given?
+
+        field = group_field
         current = nil
         buffer = []
+        candidates = 0
 
-        Jsonl.each(input) do |record|
-          identity = key(record)
-          if (identity != current && !buffer.empty?) || buffer.length >= size
+        input.each_line do |line|
+          next if line.strip.empty?
+
+          identity = line[field, 1]
+          candidate = !line.include?(REJECTED)
+          if !buffer.empty? && (identity != current || (candidate && candidates >= size))
             yield buffer
             buffer = []
+            candidates = 0
           end
 
           current = identity
-          buffer << record
+          buffer << line
+          candidates += 1 if candidate
         end
 
         yield buffer unless buffer.empty?
       end
 
-      def judge(records)
-        rejected = records.count { |record| record[:ok] == false }
-        evidence = TWFilter::Evidence.count(records.map { |record| record.fetch(:text, "") }.join)
-        required = policy.evidence_per_100 * records.length / 100.0
-        contaminated = rejected > policy.block_tolerance * records.length
+      def judge(lines)
+        records = lines.map { |line| Jsonl.parse(line) }
+        candidates = records.reject { |record| record[:ok] == false }
+        evidence = candidates.sum { |record|
+          TWFilter::Evidence.count(record.fetch(:text, ""), dominance: policy.evidence_dominance)
+        }
+        required = policy.evidence_per_100 * candidates.length / 100.0
+        contaminated = records.count { |record| record[:ok] == false } > tolerance * records.length
         finding = block_finding(contaminated, evidence, required)
 
-        records.map { |record| finding ? flag(record, [finding]) : record.merge(evidence: evidence) }
+        records.map { |record| Jsonl.dump(finding ? flag(record, [finding]) : record.merge(evidence: evidence)) }
       end
 
       def block_finding(contaminated, evidence, required)

@@ -6,6 +6,8 @@ require "tmpdir"
 
 require_relative "../lib/twpipeline"
 require_relative "support/pipeline"
+require_relative "support/crawl"
+require_relative "support/recount"
 
 RSpec.configure do |config|
   config.expect_with(:rspec) do |expectations|

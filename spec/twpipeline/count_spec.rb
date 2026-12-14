@@ -1,54 +1,77 @@
 # frozen_string_literal: true
 
 RSpec.describe TWPipeline::Stages::Count do
-  let(:template) { %w[提供 相關 細節] }
+  around { |example| in_work_directory { example.run } }
 
-  def trigram(directory)
-    File.readlines(File.join(directory, "token_3gram.tsv")).map { |line| line.chomp.split("\t") }
+  let(:template) { [%w[提供 相關 細節]] }
+
+  def table(order) = File.readlines(File.join(ENV["TWP_WORK"], "counts", "token_#{order}gram.tsv")).map { |line|
+    line.chomp.split("\t")
+  }
+
+  def count(*records, **options) = capture(described_class.new(**options), jsonl(*records)).last
+
+  it "counts an n-gram once per operator, however many units and sentences carry it" do
+    records = [
+      sentence("提供相關細節", unit: "a.pixnet.net", tokens: template).merge(operator: "a.pixnet.net"),
+      sentence("提供相關細節！", unit: "a.pixnet.net", tokens: template).merge(operator: "a.pixnet.net"),
+      sentence("提供相關細節", unit: "b.pixnet.net", tokens: template).merge(operator: "a.pixnet.net"),
+      sentence("提供相關細節", unit: "real.tw", tokens: template).merge(operator: "real.tw")
+    ]
+    summary = count(*records, orders: [3], floor: 1)
+
+    expect(table(3)).to(eq([["2", "提供 相關 細節"]]))
+    expect(summary).to(include(records: 4, units: 3, operators: 2, tokens: 12))
   end
 
-  it "counts occurrences by default" do
-    Dir.mktmpdir do |directory|
-      records = Array.new(4) { |index| {id: "d#{index}", host: "spam.tw", tokens: template} }
-      capture(described_class.new(out: directory, orders: [3], floor: 1), jsonl(*records))
+  it "never joins tokens across punctuation" do
+    record = sentence("提供相關。細節", unit: "a.tw", tokens: [%w[提供 相關], %w[細節]]).merge(
+      operator: "a.tw"
+    )
+    count(record, orders: [2, 3], floor: 1)
 
-      expect(trigram(directory)).to(eq([["4", template.join(" ")]]))
-    end
+    expect(table(2)).to(eq([["1", "提供 相關"]]))
+    expect(table(3)).to(be_empty)
   end
 
-  it "counts independent sites, not republications, under --once-per host" do
-    Dir.mktmpdir do |directory|
-      records = [
-        {id: "a", host: "spam.tw", tokens: template},
-        {id: "b", host: "spam.tw", tokens: template},
-        {id: "c", host: "spam.tw", tokens: template},
-        {id: "d", host: "real.tw", tokens: template}
-      ]
-      capture(described_class.new(out: directory, orders: [3], floor: 1, once_per: "host"), jsonl(*records))
+  it "publishes only n-grams with at least 20 operators by default" do
+    records = (1..20).map { |index|
+      sentence("提供相關細節", unit: "u#{index}.tw", tokens: template).merge(operator: "u#{index}.tw")
+    }
+    count(*records.first(19), orders: [1])
+    expect(table(1)).to(be_empty)
 
-      expect(trigram(directory)).to(eq([["2", template.join(" ")]]))
-    end
+    count(*records, orders: [1])
+    expect(table(1).map(&:first)).to(eq(%w[20 20 20]))
   end
 
-  it "still honors the floor under --once-per host" do
-    Dir.mktmpdir do |directory|
-      records = [
-        {id: "a", host: "one.tw", tokens: template},
-        {id: "b", host: "two.tw", tokens: template},
-        {id: "c", host: "one.tw", tokens: %w[今天 天氣 很好]}
-      ]
-      capture(described_class.new(out: directory, orders: [3], floor: 2, once_per: "host"), jsonl(*records))
+  it "skips rejected records" do
+    records = [
+      sentence("提供相關細節", unit: "a.tw", tokens: template).merge(operator: "a.tw"),
+      sentence("提供相關細節", unit: "b.tw", tokens: template, ok: false).merge(operator: "b.tw")
+    ]
 
-      expect(trigram(directory)).to(eq([["2", template.join(" ")]]))
-    end
+    expect(count(*records, orders: [3], floor: 1)).to(include(records: 1))
+    expect(table(3)).to(eq([["1", "提供 相關 細節"]]))
   end
 
-  it "falls back to the document when the grouping field is absent" do
-    Dir.mktmpdir do |directory|
-      records = Array.new(3) { |index| {id: "d#{index}", tokens: template} }
-      capture(described_class.new(out: directory, orders: [3], floor: 1, once_per: "host"), jsonl(*records))
+  it "counts the characters of Han runs under --unit char" do
+    count(sentence("好好，好", unit: "a.tw").merge(operator: "a.tw"), unit: "char", orders: [2], floor: 1)
 
-      expect(trigram(directory)).to(eq([["3", template.join(" ")]]))
-    end
+    expect(File.read(File.join(ENV["TWP_WORK"], "counts", "char_2gram.tsv"))).to(eq("1\t好好\n"))
+  end
+
+  it "raises on an unknown unit" do
+    expect { count(sentence("好", unit: "a.tw", tokens: template), unit: "word") }.to(
+      raise_error(TWPipeline::Error, /worker|unknown unit: word/)
+    )
+  end
+
+  it "raises without a spill directory and leaves nothing behind" do
+    work = File.join(ENV["TWP_WORK"], "occupied")
+    File.write(work, "")
+    ENV["TWP_WORK"] = work
+
+    expect { count(sentence("好", unit: "a.tw", tokens: template)) }.to(raise_error(SystemCallError))
   end
 end

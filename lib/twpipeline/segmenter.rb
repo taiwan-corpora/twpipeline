@@ -1,18 +1,22 @@
 # frozen_string_literal: true
 
+require "digest"
 require "json"
 
 module TWPipeline
   class Segmenter
     MAX_WORD = 8
-    HAN_RUN = /[\u{3400}-\u{9FFF}]+/
+    HAN_RUN = TWFilter::Han::RUN
 
     Model = Data.define(:cost, :char_cost, :unseen_word, :unseen_char, :max_word)
 
     class << self
-      def load(path)
+      def load(path) = new(words: entries(JSON.parse(Pathname(path).read).fetch("words")))
+
+      def restore(path)
         data = JSON.parse(Pathname(path).read)
-        new(words: entries(data.fetch("words")), chars: entries(data.fetch("chars", [])))
+        model = Model.new(**Model.members.to_h { |member| [member, data.fetch(member.to_s)] })
+        new(words: entries(data.fetch("words")), model: model)
       end
 
       def entries(value) = (value.is_a?(Hash) ? value.keys : Array(value)).to_set
@@ -22,11 +26,17 @@ module TWPipeline
 
     attr_reader :words, :model
 
-    def initialize(words:, chars: Set.new, model: nil)
+    def initialize(words:, model: nil)
       @words = words
-      @chars = chars
       @limit = [words.map(&:length).max.to_i, MAX_WORD].min
       @model = model
+    end
+
+    def digest = Digest::SHA256.hexdigest(words.sort.join("\n"))
+
+    def save(path)
+      fitted = model.to_h.merge(cost: model.cost.sort.to_h, char_cost: model.char_cost.sort.to_h)
+      Pathname(path).write(JSON.generate({words: words.sort}.merge(fitted)))
     end
 
     def fit(runs, rounds: 2)

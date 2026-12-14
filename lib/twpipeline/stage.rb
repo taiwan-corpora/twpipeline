@@ -3,6 +3,8 @@
 module TWPipeline
   class Stage
     REGISTRY = {}
+    THRESHOLDS = {}.freeze
+    GROUP_BYTES = -> (lines) { lines.sum(&:bytesize) }
 
     class << self
       def register(slug, order)
@@ -22,9 +24,17 @@ module TWPipeline
           REGISTRY.values.find { |stage| stage.slug.split("_", 2).last == name } ||
           raise(Error, "unknown stage: #{name} (known: #{REGISTRY.keys.join(", ")})")
       end
+
+      def drops? = false
+
+      def thresholds = ordered.map { |stage| stage::THRESHOLDS }.reduce({}, :merge)
     end
 
     def initialize(policy: TWFilter::Policy.corpus, drop: false, resources: TWPipeline.resources, **options)
+      if drop && !self.class.drops?
+        raise Error, "#{self.class.slug} keeps rejected records: --drop applies from 09_screen on"
+      end
+
       @policy = policy
       @drop = drop
       @resources = resources
@@ -39,8 +49,51 @@ module TWPipeline
 
     private
 
-    def reject(record, findings)
-      record.merge(ok: false, findings: record.fetch(:findings, []) + findings.map(&:to_h))
+    def threshold(name) = options.fetch(:thresholds, {}).fetch(name) { self.class::THRESHOLDS.fetch(name) }
+
+    def share(name) = Rational(threshold(name).to_s)
+
+    def rewound(input, &block)
+      if input.respond_to?(:stat) && input.stat.file?
+        return block.call(
+          lambda { |&pass|
+            input.rewind
+            pass.call(input)
+          }
+        )
+      end
+
+      Tempfile.create("twpipeline", TWPipeline.work.join("tmp").tap(&:mkpath)) do |file|
+        IO.copy_stream(input, file)
+        block.call(
+          lambda { |&pass|
+            file.rewind
+            pass.call(file)
+          }
+        )
+      end
+    end
+
+    def each_group_batch(io, field = "unit", &block)
+      pattern = /"#{field}":("(?:[^"\\]|\\.)*")/
+      groups = Enumerator.new do |yielder|
+        current = nil
+        lines = []
+        io.each_line do |line|
+          key = line[pattern, 1]
+          if key != current && lines.any?
+            yielder << lines
+            lines = []
+          end
+
+          current = key
+          lines << line
+        end
+
+        yielder << lines if lines.any?
+      end
+
+      Parallel.batches(groups, size: GROUP_BYTES, &block)
     end
 
     def flag(record, findings)
@@ -61,9 +114,7 @@ module TWPipeline
       return nil if stripped.empty?
 
       record = transform(Jsonl.parse(stripped))
-      return nil if record.nil? || (drop? && record[:ok] == false)
-
-      Jsonl.dump(record)
+      record && Jsonl.dump(record)
     end
 
     def transform(record) = raise NotImplementedError

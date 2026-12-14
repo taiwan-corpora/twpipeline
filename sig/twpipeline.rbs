@@ -11,6 +11,8 @@ module TWPipeline
   def self.resources=: (Resources?) -> Resources?
   def self.work: () -> Pathname
   def self.data: (*::String parts) -> Pathname
+  def self.provenance: (?vocabulary: untyped, ?model: untyped, ?preset: ::String, ?policy: untyped, ?settings: ::Hash[::Symbol, untyped]) -> ::Hash[::Symbol, untyped]
+  def self.settings: (?block: untyped, ?group: ::String, ?thresholds: ::Hash[::Symbol, untyped], ?orders: untyped, ?floor: untyped, ?unit: ::String, ?once_per: ::String) -> ::Hash[::Symbol, untyped]
   def self.warm_up: () -> singleton(TWPipeline)
 
   class Resources
@@ -26,8 +28,7 @@ module TWPipeline
     def self.total_memory: () -> ::Integer
 
     def memory: () -> ::String
-    def sort_buffer: () -> ::String
-    def memory_per_worker_bytes: () -> ::Integer
+    def sort_buffer: (?::Integer share) -> ::String
     def to_h: () -> ::Hash[::Symbol, untyped]
     def to_s: () -> ::String
   end
@@ -37,13 +38,15 @@ module TWPipeline
     CHUNK_SHARE: ::Integer
     LINE_CAP: ::Integer
 
-    def self?.map: [T, R] (::Enumerable[T], ?workers: ::Integer) { (T) -> R } -> ::Array[R]
-    def self?.fold: [T, R] (::Enumerable[T], ?workers: ::Integer) { (::Array[T]) -> R } -> ::Array[R]
+    def self?.map: [T, R] (::Enumerable[T], ?workers: ::Integer, ?weight: (^(T) -> ::Integer)?) { (T) -> R } -> ::Array[R]
+    def self?.fold: [T, R] (::Enumerable[T], ?workers: ::Integer, ?weight: (^(T) -> ::Integer)?) { (::Array[T]) -> R } -> ::Array[R]
     def self?.chunk_bytes: (?Resources) -> ::Integer
     def self?.pipe: (untyped input, untyped output, ?workers: ::Integer, ?budget: ::Integer) { (::String) -> untyped } -> ::Hash[::Symbol, ::Integer]
-    def self?.slices: [T] (::Array[T], ::Integer workers) -> ::Array[::Array[T]]
-    def self?.spawn: [T, R] (::Array[T]) { (T) -> R } -> [::Integer, ::IO]
+    def self?.batches: [T] (::Enumerable[T] items, ?budget: ::Integer, ?size: ^(T) -> ::Integer) { (::Array[T]) -> void } -> void
+    def self?.slices: [T] (::Array[T], ::Integer workers, ?(^(T) -> ::Integer)? weight) -> ::Array[::Array[T]]
+    def self?.spawn: [T, R] (::Array[T]) { (::Array[T]) -> R } -> [::Integer, ::IO]
     def self?.collect: (::Integer pid, ::IO reader) -> untyped
+    def self?.result: (::String payload) -> [::Symbol, untyped]
   end
 
   module Jsonl
@@ -56,9 +59,12 @@ module TWPipeline
 
   module Sorting
     def self?.program: () -> ::String
-    def self?.sort: (*::String extra, ?resources: Resources) -> ::String
-    def self?.unique_pipeline: (floor: ::Integer, resources: Resources, ?collapse: bool) -> ::String
-    def self?.tally: (untyped output_path, ?floor: ::Integer, ?resources: Resources, ?collapse: bool) { (^(::String) -> void) -> void } -> ::Hash[::Symbol, untyped]
+    def self?.sort: (*::String extra, ?resources: Resources, ?share: ::Integer) -> ::String
+    def self?.unique_pipeline: (floor: ::Integer, resources: Resources, ?collapse: bool, ?inputs: ::Array[untyped], ?share: ::Integer) -> ::String
+    def self?.shell: (::String pipeline) -> ::Array[::String]
+    def self?.tally: (untyped output_path, ?floor: ::Integer, ?resources: Resources, ?collapse: bool, ?inputs: ::Array[untyped], ?share: ::Integer) ?{ (^(::String) -> void) -> void } -> ::Hash[::Symbol, untyped]
+    def self?.sorted: [R] (^(::IO) -> void feed, ?resources: Resources, ?share: ::Integer) { (::IO) -> R } -> R
+    def self?.check: (::Array[::String] command) -> void
   end
 
   module Bench
@@ -114,10 +120,13 @@ module TWPipeline
     attr_reader model: Model?
 
     def self.load: (untyped path) -> Segmenter
+    def self.restore: (untyped path) -> Segmenter
     def self.entries: (untyped value) -> ::Set[::String]
     def self.runs: (::String text) -> ::Array[::String]
 
-    def initialize: (words: ::Set[::String], ?chars: ::Set[::String], ?model: Model?) -> void
+    def initialize: (words: ::Set[::String], ?model: Model?) -> void
+    def digest: () -> ::String
+    def save: (untyped path) -> ::Integer
     def fit: (::Array[::String] runs, ?rounds: ::Integer) -> self
     def call: (::String text) -> ::Array[::String]
     def segment: (::String run) -> ::Array[::String]
@@ -125,12 +134,16 @@ module TWPipeline
 
   class Stage
     REGISTRY: ::Hash[::String, singleton(Stage)]
+    THRESHOLDS: ::Hash[::Symbol, ::Numeric]
+    GROUP_BYTES: ^(::Array[::String]) -> ::Integer
 
     def self.register: (::String slug, ::Integer order) -> singleton(Stage)
     def self.slug: () -> ::String
     def self.order: () -> ::Integer
     def self.ordered: () -> ::Array[singleton(Stage)]
     def self.lookup: (::String name) -> singleton(Stage)
+    def self.drops?: () -> bool
+    def self.thresholds: () -> ::Hash[::Symbol, ::Numeric]
 
     attr_reader policy: untyped
     attr_reader resources: Resources
@@ -142,8 +155,11 @@ module TWPipeline
 
     private
 
-    def reject: (record, ::Array[untyped] findings) -> record
+    def threshold: (::Symbol name) -> ::Numeric
+    def share: (::Symbol name) -> ::Rational
     def flag: (record, ::Array[untyped] findings) -> record
+    def rewound: [R] (untyped input) { (^() { (::IO) -> untyped } -> untyped) -> R } -> R
+    def each_group_batch: (untyped io, ?::String field) { (::Array[::Array[::String]]) -> void } -> void
   end
 
   class MapStage < Stage
@@ -170,56 +186,97 @@ module TWPipeline
     end
 
     class Evidence < Stage
-      BATCH: ::Integer
+      REJECTED: ::String
     end
 
     class Dedup < Stage
-      MASK: ::Integer
+      LIVE: ::String
+      WITHHELD: ::String
+      REJECTED: ::String
     end
 
     class Tokenize < MapStage
-      FIT_LINES: ::Integer
+      VOCABULARY_SHA256: ::String
+      FIT_SALT: ::String
+      FIT_MODULUS: ::Integer
+      FIT_ROUNDS: ::Integer
+    end
+
+    class Screen < Stage
+      SHINGLE: ::Integer
+      ALL_DIGIT: ::Regexp
+      UNIT_RULES: ::Array[::Symbol]
+
+      class Statistics
+        attr_reader unit: ::String
+        attr_reader kind: ::String
+        attr_reader sentences: ::Integer
+        attr_reader artefacts: ::Integer
+        attr_reader passed: ::Integer
+        attr_reader widespread: ::Integer
+        attr_reader gibberish: ::Integer
+        attr_reader spam: ::Integer
+      end
+
+      class Signals
+        attr_reader hot: bool
+        attr_reader gibberish: bool
+        attr_reader spam: bool
+      end
+
+      def self.shingles: (::String text) -> ::Set[::Integer]
+    end
+
+    class Operators < Stage
     end
 
     class Count < Stage
       DEFAULT_ORDERS: ::Array[::Integer]
+      DEFAULT_FLOOR: ::Integer
+      DEFAULT_UNIT: ::String
+      DEFAULT_ONCE_PER: ::String
+
+      def self.orders_of: (untyped value) -> ::Array[::Integer]
     end
   end
 
   module Sources
     class HPLT
-      EXCLUDED_TLDS: ::Set[::String]
-      TAIWAN_TLD: ::String
-      TAIWAN_LANG: ::Regexp
+      TAIWAN_SUFFIXES: ::Array[::String]
+      PLATFORMS: ::Hash[::String, ::Symbol]
+      PIXNET_SERVICE_HOSTS: ::Set[::String]
+      UDN_BLOG_HOSTS: ::Set[::String]
+      REGISTERS: ::Array[::String]
       URL_HEAD: ::Integer
       URL: ::Regexp
-      HTML_LANG: ::Regexp
-      REGISTERS: ::Array[::String]
+      AUTHORITY: ::Regexp
 
-      class Decision
-        attr_reader keep: bool
-        attr_reader gate: ::Symbol
-        attr_reader host: ::String?
+      class Unit
+        attr_reader name: ::String
+        attr_reader kind: ::String
+        attr_reader gate: ::String
+        attr_reader domain: ::String
+        attr_reader host: ::String
       end
 
       def self.open: (untyped path) { (::IO) -> untyped } -> untyped
-      def self.allowlist: (untyped path) -> ::Set[::String]
 
-      def initialize: (?allowlist: ::Set[::String]) -> void
-      def each_record: (untyped io) { (record) -> void } -> void
-                     | (untyped io) -> ::Enumerator[record, void]
-      def decide: (::String line) -> Decision
-      def host_of: (::String line) -> ::String?
-      def probe: (::String line, ::Integer size) -> ::String
-      def taiwan_lang?: (::String line) -> bool
-      def build: (::String line, Decision decision) -> record
-      def score: (record document) -> ::Float?
-      def register: (record document) -> ::String?
+      def initialize: () -> void
+      def unit_of: (::String url) -> Unit?
+      def url_of: (::String line) -> ::String?
+      def build: (::String line, Unit unit) -> record
     end
   end
 
   class CLI
     COMMANDS: ::Array[::String]
+
+    class Written
+      attr_reader bytes: ::Integer
+
+      def initialize: (untyped io) -> void
+      def puts: (untyped line) -> nil
+    end
 
     def self.call: (::Array[::String] argv) -> ::Integer
     def initialize: (::Array[::String] argv) -> void

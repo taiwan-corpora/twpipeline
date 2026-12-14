@@ -8,13 +8,16 @@ Gem::Specification.new do |spec|
   spec.authors = ["Den Patin 丁丹旭"]
   spec.email = "hi@dpat.in"
 
-  spec.summary = "Corpus construction pipeline for Taiwanese Mandarin"
+  spec.summary = "Taiwanese Mandarin corpus pipeline: web crawl to n-gram tables counted once per operator"
   spec.description = <<~DESCRIPTION.tr("\n", " ").strip
-    Nine JSONL stages from an HPLT web crawl to n-gram count tables: source gating,
-    Taiwan-standard punctuation normalization, sentence segmentation, character-inventory and
-    lexical-origin filtering through twfilter, block-level evidence judgment, exact sentence
-    deduplication, Viterbi word segmentation and external-sort counting. Worker count and
-    buffer sizes follow the declared cores and memory.
+    Eleven JSONL stages from the HPLT 3.0 web crawl to n-gram tables of Taiwanese Mandarin: gating
+    by Taiwanese domain and platform with one unit per site or blog, web-register rules, punctuation
+    normalization, sentence segmentation, character and vocabulary checks through twfilter,
+    block-level Taiwan evidence restricted to terms that OpenCC s2twp does not introduce, summed
+    sentence by sentence, deduplication per unit and sentence, Viterbi word segmentation, unit
+    screening for content farms, converted text, gibberish and spam, grouping of units that share
+    sentences into operators, and n-gram counting once per operator by external sort. Worker count
+    and buffer sizes follow the declared cores and memory.
   DESCRIPTION
 
   spec.homepage = "https://github.com/taiwan-corpora/twpipeline"
@@ -22,13 +25,14 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir["lib/**/*.rb"] + Dir["sig/**/*.rbs"] + Dir["bin/*"] + Dir["data/**/*"] +
-    %w[README.md CHANGELOG.md LICENSE]
+    %w[tools/build_vocabulary.py tools/rebuild.sh README.md CHANGELOG.md LICENSE CITATION.cff]
   spec.bindir = "bin"
   spec.executables = ["twpipeline"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "fiddle", "~> 1.1"
-  spec.add_dependency "twfilter", "~> 0.2"
+  spec.add_dependency "public_suffix", "~> 7.1"
+  spec.add_dependency "twfilter", "~> 1.0"
 
   spec.add_development_dependency "rake", "~> 13.4"
   spec.add_development_dependency "rbs", "~> 4.1"

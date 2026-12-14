@@ -6,11 +6,28 @@ module Pipeline
       id: "d1",
       source: "test",
       host: "example.tw",
-      gate: "tld",
+      unit: "example.tw",
+      kind: "domain",
+      withheld: false,
       text: text,
       ok: true,
       findings: []
     }.merge(extra)
+  end
+
+  def sentence(text, unit:, kind: "domain", ok: true, withheld: false, tokens: nil, id: nil)
+    @sentences = (@sentences || 0) + 1
+    record = {
+      id: id || "s#{@sentences}",
+      doc: "d#{@sentences}",
+      unit: unit,
+      kind: kind,
+      text: text,
+      ok: ok,
+      withheld: withheld,
+      findings: []
+    }
+    tokens ? record.merge(tokens: tokens) : record
   end
 
   def jsonl(*records) = StringIO.new(records.map { |record| JSON.generate(record) }.join("\n"))
@@ -22,4 +39,14 @@ module Pipeline
   end
 
   def codes(record) = record.fetch(:findings, []).map { |finding| finding.fetch(:code) }
+
+  def in_work_directory(&block)
+    Dir.mktmpdir do |directory|
+      saved = ENV["TWP_WORK"]
+      ENV["TWP_WORK"] = directory
+      block.call(directory)
+    ensure
+      ENV["TWP_WORK"] = saved
+    end
+  end
 end

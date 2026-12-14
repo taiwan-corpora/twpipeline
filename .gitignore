@@ -5,3 +5,5 @@ pkg/
 work/
 tmp/
 tools/input/
+__pycache__/
+.ruff_cache/

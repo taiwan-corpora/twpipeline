@@ -39,4 +39,15 @@ RSpec.describe TWPipeline::Frequency do
       end
     end
   end
+
+  describe ".each_key" do
+    it "yields nothing for an empty file" do
+      Dir.mktmpdir do |directory|
+        path = File.join(directory, "empty.tsv")
+        File.write(path, "")
+
+        expect(described_class.each_key(path).to_a).to(be_empty)
+      end
+    end
+  end
 end

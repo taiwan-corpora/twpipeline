@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require "English"
+require "digest"
 require "pathname"
 require "set"
+require "tempfile"
 require "twfilter"
 
 require_relative "twpipeline/version"
@@ -24,6 +26,8 @@ require_relative "twpipeline/stages/lexicon"
 require_relative "twpipeline/stages/evidence"
 require_relative "twpipeline/stages/dedup"
 require_relative "twpipeline/stages/tokenize"
+require_relative "twpipeline/stages/screen"
+require_relative "twpipeline/stages/operators"
 require_relative "twpipeline/stages/count"
 
 module TWPipeline
@@ -41,6 +45,50 @@ module TWPipeline
 
     def data(*parts) = ROOT.join("data", *parts)
 
+    def provenance(
+      vocabulary: nil,
+      model: nil,
+      preset: "corpus",
+      policy: TWFilter::Policy.public_send(preset),
+      settings: self.settings()
+    )
+      code = Digest::SHA256.new
+      ROOT.glob("lib/**/*.rb").sort.each { |path| code << path.relative_path_from(ROOT).to_s << path.read }
+
+      {
+        twpipeline: VERSION,
+        code_sha256: code.hexdigest,
+        lists: ROOT.glob("data/*.txt").sort.to_h { |path| [path.basename.to_s, Digest::SHA256.file(path).hexdigest] },
+        twfilter: TWFilter.provenance,
+        policy: {preset: preset, **recorded(policy)},
+        settings: settings,
+        vocabulary: vocabulary &&
+          {
+            path: vocabulary.to_s,
+            sha256: Digest::SHA256.file(vocabulary).hexdigest,
+            words_sha256: Segmenter.load(vocabulary).digest
+          },
+        model: model && {path: model.to_s, sha256: Digest::SHA256.file(model).hexdigest}
+      }.compact
+    end
+
+    def settings(
+      block: TWFilter::Block::SIZE,
+      group: Stages::Evidence::GROUP,
+      thresholds: {},
+      orders: Stages::Count::DEFAULT_ORDERS,
+      floor: Stages::Count::DEFAULT_FLOOR,
+      unit: Stages::Count::DEFAULT_UNIT,
+      once_per: Stages::Count::DEFAULT_ONCE_PER
+    )
+      {
+        block: block.to_i,
+        group: group,
+        thresholds: Stage.thresholds.merge(thresholds),
+        count: {orders: Stages::Count.orders_of(orders), floor: floor.to_i, unit: unit, once_per: once_per}
+      }
+    end
+
     def warm_up
       TWFilter::Checks::Script.tiers
       TWFilter::Checks::Lexicon.hard_terms
@@ -54,6 +102,17 @@ module TWPipeline
       TWFilter::Checks::Wenyan.markers
       TWFilter::Evidence.terms
       self
+    end
+
+    private
+
+    def recorded(policy)
+      policy
+        .to_h
+        .merge(evidence_dominance: TWFilter::Evidence.threshold(policy.evidence_dominance))
+        .transform_values do |value|
+          value.is_a?(Range) ? [value.begin, value.end.infinite? ? nil : value.end] : value
+        end
     end
   end
 end

@@ -11,6 +11,13 @@ RSpec.describe TWPipeline::Segmenter do
     it "extracts han runs and drops everything else" do
       expect(described_class.runs("台北 101 → 車站!")).to(eq(%w[台北 車站]))
     end
+
+    it "takes the Han characters twfilter takes: 〇, every CJK extension and the compatibility ideographs" do
+      text = "民國一〇五年，㐀𠀀𪜀𫝀𫠠𬺰𰀀𱍐，﨑頂、丽"
+
+      expect(described_class.runs(text)).to(eq(%w[民國一〇五年 㐀𠀀𪜀𫝀𫠠𬺰𰀀𱍐 﨑頂 丽]))
+      expect(text.scan(described_class::HAN_RUN)).to(eq(TWFilter::Han.runs(text)))
+    end
   end
 
   describe "#call" do

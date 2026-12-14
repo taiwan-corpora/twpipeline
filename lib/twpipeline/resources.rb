@@ -9,9 +9,7 @@ module TWPipeline
 
     def memory = format_bytes(memory_bytes)
 
-    def sort_buffer = format_bytes((memory_bytes * 0.8).to_i)
-
-    def memory_per_worker_bytes = memory_bytes / [cores, 1].max
+    def sort_buffer(share = 1) = "#{[(memory_bytes * 0.8 / share / 1024).floor, 1].max}K"
 
     def to_h = {cores: cores, memory_bytes: memory_bytes, memory: memory}
 

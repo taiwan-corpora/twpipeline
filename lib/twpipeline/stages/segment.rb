@@ -5,6 +5,8 @@ module TWPipeline
     class Segment < Stage
       register("03_segment", 3)
 
+      CARRIED = %i[source host unit kind gate register withheld].freeze
+
       def call(input, output)
         counts = Parallel.pipe(input, output, workers: resources.cores) do |line|
           stripped = line.strip
@@ -20,17 +22,15 @@ module TWPipeline
 
       def split(record)
         TWFilter::Sentences
-          .split(record.fetch(:text, ""), clause: options.fetch(:clause, true))
+          .split(record.fetch(:text, ""), clause: true)
           .each_with_index
           .filter_map { |text, index| sentence(record, text, index) }
       end
 
-      CARRIED = %i[source host gate register].freeze
-
       def sentence(record, text, index)
         subject = TWFilter::Subject.new(text, policy: policy)
         findings = TWFilter::Checks::Shape.call(subject)
-        return nil if drop? && findings.any?(&:reject?)
+        return nil if findings.any?(&:reject?)
 
         flag(
           record.slice(*CARRIED).merge(
