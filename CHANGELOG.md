@@ -54,6 +54,9 @@ Han runs and the command line:
   gain 273 tokens and no other token changes; on a sample of 49,632 sentences the tables gain 2,
   60, 289 and 538 rows for orders 1–4, all containing those characters, and no row is lost or
   changes its count
+- Requires json 2.17 or later. Earlier versions, among them json 2.9.1 of Ruby 3.4, read an invalid
+  escape such as `\q` in an HPLT URL as `q`, so `01_ingest` could name another unit than on Ruby
+  4.0; from 2.17 on the URL is kept as it stands, as in the twngrams 1.0.0 build
 - `twpipeline --version` prints `twpipeline 1.0.0`; the option parser had no version and printed
   `version unknown` with status 1
 - A spec keeps every list in `data/` free of duplicate entries

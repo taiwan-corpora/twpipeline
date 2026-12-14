@@ -34,7 +34,7 @@ machine; no cluster, no database.
 gem install twpipeline
 ```
 
-Ruby 3.4 or later. Runtime dependencies: twfilter 1.0, public_suffix 7.1 and fiddle. External
+Ruby 3.4 or later. Runtime dependencies: twfilter 1.0, public_suffix 7.1, json 2.17 or later and fiddle. External
 programs: `bash`, `sort`, `uniq`, `sed`, `awk`, `cut`, and `zstd` for `.zst` input. GNU `gsort` is
 used when it is on the `PATH`; `TWP_SORT` names another sort. The vocabulary tool needs Python 3.12
 or later and nothing else.
@@ -552,6 +552,7 @@ license text are kept. The lists in `data/` are part of it and were compiled for
 | [twfilter](https://github.com/taiwan-corpora/twfilter)       | MIT, OGDL v1.0, Apache 2.0 | runtime dependency                    |
 | [public_suffix](https://github.com/weppos/publicsuffix-ruby) | MIT; its list MPL 2.0      | runtime dependency                    |
 | [fiddle](https://github.com/ruby/fiddle)                     | Ruby, BSD-2-Clause         | runtime dependency                    |
+| [json](https://github.com/ruby/json)                         | Ruby                       | runtime dependency                    |
 | [HPLT 3.0](https://hplt-project.org/datasets/v3.0)           | packaging CC0 1.0          | input, downloaded by the user         |
 | 教育部《國語辭典簡編本》、《重編國語辭典修訂本》             | CC BY-ND 3.0 TW            | vocabulary, built locally by the user |
 
@@ -574,7 +575,7 @@ license text are kept. The lists in `data/` are part of it and were compiled for
 gem install twpipeline
 ```
 
-需要 Ruby 3.4 以上，相依套件是 twfilter 1.0、public_suffix 7.1 跟 fiddle。外部程式要有 `bash`、`sort`、`uniq`、`sed`、`awk`、`cut`，讀 `.zst` 要 `zstd`；`PATH` 裡有 GNU 的 `gsort` 就用它，也可以用 `TWP_SORT` 指定別的 sort。建詞表的工具要 Python 3.12 以上，不用裝別的套件。
+需要 Ruby 3.4 以上，相依套件是 twfilter 1.0、public_suffix 7.1、json 2.17 以上跟 fiddle。外部程式要有 `bash`、`sort`、`uniq`、`sed`、`awk`、`cut`，讀 `.zst` 要 `zstd`；`PATH` 裡有 GNU 的 `gsort` 就用它，也可以用 `TWP_SORT` 指定別的 sort。建詞表的工具要 Python 3.12 以上，不用裝別的套件。
 
 ### 用法
 
@@ -908,6 +909,7 @@ MIT，詳見 [LICENSE](LICENSE)：任何用途都可以用，商業用途也可�
 | [twfilter](https://github.com/taiwan-corpora/twfilter)       | MIT、OGDL v1.0、Apache 2.0 | 執行時的相依套件           |
 | [public_suffix](https://github.com/weppos/publicsuffix-ruby) | MIT；清單本身是 MPL 2.0    | 執行時的相依套件           |
 | [fiddle](https://github.com/ruby/fiddle)                     | Ruby、BSD-2-Clause         | 執行時的相依套件           |
+| [json](https://github.com/ruby/json)                         | Ruby                       | 執行時的相依套件           |
 | [HPLT 3.0](https://hplt-project.org/datasets/v3.0)           | 資料包裝 CC0 1.0           | 輸入資料，由使用者自己下載 |
 | 教育部《國語辭典簡編本》、《重編國語辭典修訂本》             | CC BY-ND 3.0 TW            | 詞表，由使用者在本機建置   |
 

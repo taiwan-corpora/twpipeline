@@ -31,6 +31,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "fiddle", "~> 1.1"
+  spec.add_dependency "json", ">= 2.17", "< 4"
   spec.add_dependency "public_suffix", "~> 7.1"
   spec.add_dependency "twfilter", "~> 1.0"
 
