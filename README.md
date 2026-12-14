@@ -1,5 +1,8 @@
 # twpipeline · 臺灣華語語料庫建置流程
 
+[![Gem](https://img.shields.io/gem/v/twpipeline)](https://rubygems.org/gems/twpipeline)
+[![DOI](https://zenodo.org/badge/1321433461.svg)](https://doi.org/10.5281/zenodo.25193751)
+
 Corpus construction for Taiwanese Mandarin\* (臺灣華語, `cmn-Hant-TW`): eleven stages that turn the
 HPLT 3.0 web crawl into checked, deduplicated, screened and word-segmented sentences, and into
 n-gram tables that count how many independent operators use each n-gram. Each stage reads JSONL on
@@ -352,8 +355,8 @@ twngrams was evaluated in two paired blind steps, each under a protocol fixed be
 existed: 0.1.0 against 0.2.0, a build that was evaluated but not released, and 0.2.0 against 1.0.0, which
 differs from 0.2.0 in the [Taiwan evidence](#taiwan-evidence) rule and the tokenizer's handling of Han
 runs. Each step drew 500 sentences per version in proportion to their Han characters, and rows of the
-tables; each item was labeled three times independently, blind to the version, and the majority label
-counts.
+tables; each item received three independent automated labelings, blind to the version, and the
+majority label counts.
 
 | sample                                                   | 0.1.0 → 0.2.0                      | 0.2.0 → 1.0.0                   |
 | -------------------------------------------------------- | ---------------------------------- | ------------------------------- |
@@ -365,7 +368,8 @@ counts.
 | the 200 most widespread 4-grams: natural                 | 19.5 → 99.5 %, +80.0 [73.5, 84.9]  | 99.5 → 99.5 %, 0.0 [−2.3, 2.3]  |
 
 Differences are in percentage points with 95 % Newcombe intervals. Fleiss' κ is 0.734 and 0.600 on the
-sentences, 0.821 and 0.450 on the rows. The evidence rule costs 22.5 % of the sentences and 12.0 % of the
+sentences, 0.821 and 0.450 on the rows; observed agreement is 84.8 and 90.1 %, 93.3 and 94.0 %, chance
+agreement 42.9 and 75.3 %, 62.7 and 89.0 %. The evidence rule costs 22.5 % of the sentences and 12.0 % of the
 operators. Protocols, scripts, labels and the measures computed from the tables alone are in the
 dataset's [evaluation folder](https://huggingface.co/datasets/taiwan-corpora/twngrams/tree/main/evaluation).
 
@@ -511,15 +515,17 @@ macOS), and a strict gem build, done twice, whose two results must be byte-ident
 
 ```bibtex
 @software{patin_twpipeline,
-  title   = {twpipeline: Taiwanese Mandarin corpus pipeline},
-  author  = {Patin, Den},
-  year    = {2026},
-  version = {1.0.0},
-  url     = {https://github.com/taiwan-corpora/twpipeline}
+  title     = {twpipeline: Taiwanese Mandarin corpus pipeline},
+  author    = {Patin, Den},
+  year      = {2026},
+  doi       = {10.5281/zenodo.25193751},
+  publisher = {Zenodo},
+  url       = {https://github.com/taiwan-corpora/twpipeline}
 }
 ```
 
-[CITATION.cff](CITATION.cff) holds the same record. For the counts themselves, cite the
+`10.5281/zenodo.25193751` is the concept DOI and resolves to the latest release; release DOIs are
+listed in [CITATION.cff](CITATION.cff). For the counts themselves, cite the
 [twngrams](https://huggingface.co/datasets/taiwan-corpora/twngrams) dataset as well.
 
 ### References
@@ -770,7 +776,7 @@ JOBS=3 TWP_CORES=6 TWP_MEMORY=20G CORPUS_CORES=18 CORPUS_MEMORY=70G \
 
 表格在 `build/corpus/token_*gram.tsv`。在 MacBook Pro（Apple M5 Max，18 核心 CPU：6 個 Super 核心加 12 個效能核心，128 GB 統一記憶體）上用上面的設定，建置花了 7.0 個小時、43.6 個 CPU 小時，記憶體峰值 54.8 GiB，出現在 `07_dedup` 的全體排序，這一步給多少記憶體就用多少。最大的中間檔是 `08_tokenize.jsonl`：0.2.0 建置時是 124 GB，那次斷詞的也是同樣的 349,357,092 句。
 
-twngrams 做過兩次成對的盲測，每次的評估方法都在後一個版本出現之前就定案：0.1.0 對 0.2.0（有評估但沒有發布的建置），以及 0.2.0 對 1.0.0；1.0.0 跟 0.2.0 的差別在[臺灣特徵](#臺灣特徵)的規則，以及斷詞器對連續漢字的處理。每次都從兩個版本各依漢字數比例抽 500 句，再抽表格裡的列。每一筆在看不到版本的情況下獨立標三次，取多數決。
+twngrams 做過兩次成對的盲測，每次的評估方法都在後一個版本出現之前就定案：0.1.0 對 0.2.0（有評估但沒有發布的建置），以及 0.2.0 對 1.0.0；1.0.0 跟 0.2.0 的差別在[臺灣特徵](#臺灣特徵)的規則，以及斷詞器對連續漢字的處理。每次都從兩個版本各依漢字數比例抽 500 句，再抽表格裡的列。每一筆都做三次獨立的自動標記，標記時看不到版本，取多數決。
 
 | 樣本                                   | 0.1.0 → 0.2.0                      | 0.2.0 → 1.0.0                   |
 | -------------------------------------- | ---------------------------------- | ------------------------------- |
@@ -781,7 +787,7 @@ twngrams 做過兩次成對的盲測，每次的評估方法都在後一個版�
 | 隨機 300 個 4-gram：自然               | 58.0 → 94.7 %，+36.7 [30.4, 42.7]  | 92.0 → 97.0 %，+5.0 [1.3, 8.9]  |
 | 最多經營者用的 200 個 4-gram：自然     | 19.5 → 99.5 %，+80.0 [73.5, 84.9]  | 99.5 → 99.5 %，0.0 [−2.3, 2.3]  |
 
-差距的單位是百分點，括號裡是 95 % Newcombe 信賴區間。一致性的 Fleiss' κ，句子是 0.734 跟 0.600，表格的列是 0.821 跟 0.450。臺灣特徵規則會刷掉 22.5 % 的句子跟 12.0 % 的經營者。評估方法、程式、標記，以及只用表格就能算的指標，都在資料集的 [evaluation 資料夾](https://huggingface.co/datasets/taiwan-corpora/twngrams/tree/main/evaluation)。
+差距的單位是百分點，括號裡是 95 % Newcombe 信賴區間。一致性的 Fleiss' κ，句子是 0.734 跟 0.600，表格的列是 0.821 跟 0.450；觀察一致率是 84.8 % 跟 90.1 %、93.3 % 跟 94.0 %，機遇一致率是 42.9 % 跟 75.3 %、62.7 % 跟 89.0 %。臺灣特徵規則會刷掉 22.5 % 的句子跟 12.0 % 的經營者。評估方法、程式、標記，以及只用表格就能算的指標，都在資料集的 [evaluation 資料夾](https://huggingface.co/datasets/taiwan-corpora/twngrams/tree/main/evaluation)。
 
 `tools/rebuild.sh OUT VOCABULARY SHARD...` 先寫 `OUT/provenance.json` 跟 `OUT/shards.txt`，再同時處理 `JOBS` 個分片（預設 1），每個分片用 `TWP_CORES` 跟 `TWP_MEMORY`，從 `01_ingest` 做到 `07_dedup`，下一步寫完就刪掉上一步的檔案，做完的分片會標上 `done`。各分片的 `07_dedup.jsonl` 合起來再跑一次 `07_dedup`（不管怎麼分組，去重的結果都一樣）然後刪掉；接著在 `OUT/corpus` 用 `CORPUS_CORES` 跟 `CORPUS_MEMORY` 跑 `08_tokenize` 到 `11_count`，`09_screen` 會加上 `--drop`。每一步先寫 `<stage>.jsonl.partial`，大小跟這一步寫出的一致才改名；中斷之後重跑會跳過已經做完的分片跟步驟。`TWPIPELINE` 可以指定要執行的指令。
 
@@ -879,15 +885,16 @@ CI（`.github/workflows/main.yml`）還會檢查 rubyfmt 0.14.1、shfmt 3.15.0 �
 
 ```bibtex
 @software{patin_twpipeline,
-  title   = {twpipeline: Taiwanese Mandarin corpus pipeline},
-  author  = {Patin, Den},
-  year    = {2026},
-  version = {1.0.0},
-  url     = {https://github.com/taiwan-corpora/twpipeline}
+  title     = {twpipeline: Taiwanese Mandarin corpus pipeline},
+  author    = {Patin, Den},
+  year      = {2026},
+  doi       = {10.5281/zenodo.25193751},
+  publisher = {Zenodo},
+  url       = {https://github.com/taiwan-corpora/twpipeline}
 }
 ```
 
-[CITATION.cff](CITATION.cff) 是同一筆資料。用到 n-gram 的數字，請一併引用 [twngrams](https://huggingface.co/datasets/taiwan-corpora/twngrams) 資料集。
+`10.5281/zenodo.25193751` 是概念 DOI，永遠指向最新版；各版本的 DOI 列在 [CITATION.cff](CITATION.cff)。用到 n-gram 的數字，請一併引用 [twngrams](https://huggingface.co/datasets/taiwan-corpora/twngrams) 資料集。
 
 ### 參考文獻
 

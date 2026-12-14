@@ -11,6 +11,14 @@ authors:
     affiliation: Independent researcher
     city: Taipei
     country: TW
+doi: "10.5281/zenodo.25193751"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25193751"
+    description: Concept DOI, always resolving to the latest version
+  - type: doi
+    value: "10.5281/zenodo.25193752"
+    description: Version DOI for release 1.0.0
 repository-code: "https://github.com/taiwan-corpora/twpipeline"
 repository-artifact: "https://rubygems.org/gems/twpipeline"
 url: "https://huggingface.co/datasets/taiwan-corpora/twngrams"
