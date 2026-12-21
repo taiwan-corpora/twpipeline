@@ -508,8 +508,8 @@ bundle exec rake
 ```
 
 CI (`.github/workflows/main.yml`) also checks rubyfmt 0.14.1, shfmt 3.15.0 and ShellCheck, Ruff
-0.17.7, Prettier 3.9.6, specs without Ruby warnings on Ruby 3.4 and 4.0 (Linux x86-64 and arm64,
-macOS), and a strict gem build, done twice, whose two results must be byte-identical.
+0.17.7, Prettier 3.9.6, specs without Ruby warnings on Ruby 3.4 and 4.0 (Linux x86-64 and
+arm64), and a strict gem build, done twice, whose two results must be byte-identical.
 
 ### Citation
 
@@ -879,7 +879,7 @@ bundle install
 bundle exec rake
 ```
 
-CI（`.github/workflows/main.yml`）還會檢查 rubyfmt 0.14.1、shfmt 3.15.0 跟 ShellCheck、Ruff 0.17.7、Prettier 3.9.6，在 Ruby 3.4 跟 4.0（Linux x86-64 跟 arm64、macOS）上跑測試而且不能有 Ruby 警告，再用 strict 模式建兩次 gem，兩次的結果必須每個位元組都一樣。
+CI（`.github/workflows/main.yml`）還會檢查 rubyfmt 0.14.1、shfmt 3.15.0 跟 ShellCheck、Ruff 0.17.7、Prettier 3.9.6，在 Ruby 3.4 跟 4.0（Linux x86-64 跟 arm64）上跑測試而且不能有 Ruby 警告，再用 strict 模式建兩次 gem，兩次的結果必須每個位元組都一樣。
 
 ### 引用
 
